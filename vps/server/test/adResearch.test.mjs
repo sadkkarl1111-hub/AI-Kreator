@@ -12,7 +12,7 @@ test('validates up to six separate competitor examples without treating them as 
  assert.match(COMPETITOR_DIRECTION,/never evidence/);assert.match(COMPETITOR_DIRECTION,/Do not infer conversion/);
 });
 test('research uses the actual offer and ad texts, with separate evidence and hypotheses',async()=>{
- const result=await researchAdExamples(async request=>{const input=JSON.parse(request.input);assert.equal(input.ourOffer,'Ręcznie robione świece');assert.deepEqual(input.competitorExamples,options.competitorExamples);assert.match(request.instructions,/Nie widzisz grafik/);assert.equal(request.model,'gpt-5.6-luna');return report;},'Ręcznie robione świece',options,new AbortController().signal);
+ const result=await researchAdExamples(async request=>{const input=JSON.parse(request.input);assert.equal(input.ourOffer,'Ręcznie robione świece');assert.deepEqual(input.competitorExamples,options.competitorExamples);assert.match(request.instructions,/Nie widzisz grafik/);assert.equal(request.model,'gpt-6.2-astra');return report;},'Ręcznie robione świece',options,new AbortController().signal);
  assert.deepEqual(result,report);
  await assert.rejects(researchAdExamples(async()=>({...report,observations:[{observation:'tekst',evidenceIds:['unknown']}]}),'Świece',options,new AbortController().signal),/nieznane źródło/);
  await assert.rejects(researchAdExamples(async()=>report,'',options,new AbortController().signal),/opisz/);
