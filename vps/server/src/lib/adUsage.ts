@@ -7,6 +7,11 @@ import { MAX_COUPON_DISCOUNT_PERCENT } from './couponLimits.js';
 // Standard API list prices verified 2026-10-25; estimates are distinct from the provider invoice.
 // https://developers.openai.com/api/docs/models/gpt-5.6-sol and /gpt-5.6-luna
 export const AD_TOKEN_RATES: Record<string, { input: number; cached: number; output: number; cacheWrite: number }> = {
+  // Standard short-context rates verified 2026-12-02:
+  // https://developers.openai.com/api/docs/models/gpt-6.2-astra
+  'gpt-6.2-astra': { input: 8, cached: 0.4, output: 40, cacheWrite: 10 },
+  // https://developers.openai.com/api/docs/models/gpt-6.2-sol
+  'gpt-6.2-sol': { input: 2, cached: 0.1, output: 10, cacheWrite: 2.5 },
   'gpt-5.6-sol': { input: 4, cached: 0.4, output: 20, cacheWrite: 5 },
   'gpt-5.6-luna': { input: 0.2, cached: 0.02, output: 1.2, cacheWrite: 0.25 },
 };

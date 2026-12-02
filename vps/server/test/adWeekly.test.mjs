@@ -73,6 +73,8 @@ test('percentage and amount coupons never exceed 20 percent',()=>{
 });
 test('cost counts cached input and writes without double billing reasoning',()=>{
   assert.equal(estimateAdCost('gpt-5.6-sol',{inputTokens:1000,cachedInputTokens:400,cacheWriteTokens:100,outputTokens:200,reasoningTokens:150}),.00666);
+  assert.equal(estimateAdCost('gpt-6.2-astra',{inputTokens:1000,cachedInputTokens:400,cacheWriteTokens:100,outputTokens:200,reasoningTokens:150}),.01316);
+  assert.equal(estimateAdCost('gpt-6.2-sol',{inputTokens:1000,cachedInputTokens:400,cacheWriteTokens:100,outputTokens:200,reasoningTokens:150}),.00329);
   assert.equal(estimateAdCost('unknown',{inputTokens:1,outputTokens:1,reasoningTokens:0}),null);
 });
 test('metering isolates parallel calls, logs unknown usage and failures, fails closed before API',async()=>{

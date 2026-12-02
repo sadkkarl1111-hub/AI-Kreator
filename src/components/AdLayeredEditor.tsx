@@ -12,7 +12,7 @@ import { canvasPng, decodeLocalImage, saveLocalBlob } from '@/lib/localDesignExp
 import { loadImageFromUrlAsDataUrl } from '@/lib/toolImage';
 import { saveGraphicToGallery } from '@/lib/graphicsLimit';
 import { vpsFetch } from '@/lib/vpsApi';
-import { AD_FONTS, adDraft, createAdDesign, parseAdDesign, renderAdDesign, repairAdDesign, type AdCheck, type AdDesign, type AdLayer } from '@/lib/adLayeredDesign';
+import { AD_FONTS, AD_TREATMENTS, adDraft, createAdDesign, loadAdFonts, parseAdDesign, renderAdDesign, repairAdDesign, restyleAdDesign, type AdCheck, type AdDesign, type AdLayer } from '@/lib/adLayeredDesign';
 import type { AdPromptResult } from '@/pages/AdPromptGenerator';
 
 type Inspection = {
@@ -83,6 +83,7 @@ function AdEditorWorkspace({ ad, background, dimensions, owner }: Props & { owne
           next = { ...createAdDesign(ad, source.dataUrl, width, height), sourceId: background };
         } else next = null;
         if (!next) { if (!cancelled) setNotice('Wczytaj zapisany plik projektu lub wygeneruj tło z edytowalnymi napisami.'); return; }
+        await loadAdFonts();
         const loaded = await decodeLocalImage(next.background);
         if (!cancelled) { latest.current = next; setDesign(next); setImage(loaded); }
       } catch { if (!cancelled) setError('Nie udało się otworzyć projektu lub tła. Spróbuj ponownie albo wczytaj plik projektu.'); }
@@ -166,6 +167,7 @@ function AdEditorWorkspace({ ad, background, dimensions, owner }: Props & { owne
     try {
       if (file.size > 24_000_000) throw new Error('Projekt może mieć maksymalnie 24 MB.');
       const next = parseAdDesign(await file.text());
+      await loadAdFonts();
       const loaded = await decodeLocalImage(next.background);
       if (active()) { commit(next); setImage(loaded); setInspection(null); setSelected('headline'); }
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Nie udało się wczytać projektu.'); }
@@ -198,6 +200,12 @@ function AdEditorWorkspace({ ad, background, dimensions, owner }: Props & { owne
     </div>
     {design && <fieldset disabled={repairing} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
       <div className="min-w-0 space-y-3">
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Kompozycja reklamy</p>
+          <div className="flex flex-wrap gap-2">{AD_TREATMENTS.map(item => <Button key={item.id} size="sm" variant={design.treatment === item.id ? 'default' : 'outline'} aria-pressed={design.treatment === item.id} onClick={() => commit(restyleAdDesign(design, ad, item.id))}>{item.label}</Button>)}</div>
+          <p className="text-xs text-muted-foreground">Zmiana układu zachowuje tło i Twoje teksty. Możesz ją cofnąć.</p>
+          {design.treatment && <label className="block space-y-1 text-xs">Osłona tła pod napisami: {design.scrim ?? 80}%<input aria-label="Osłona tła pod napisami" className="block w-full accent-primary" type="range" min="0" max="100" value={design.scrim ?? 80} onChange={event => commit({ ...design, scrim: Number(event.target.value) })}/></label>}
+        </div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant={mobile ? 'outline' : 'default'} onClick={() => setMobile(false)}>Cała grafika</Button><Button size="sm" variant={mobile ? 'default' : 'outline'} onClick={() => setMobile(true)}>Podgląd telefonu 320 px</Button></div>
         <div className="relative mx-auto max-w-full touch-none" style={{ width: mobile ? 320 : '100%' }}>
           <canvas ref={canvas} aria-label="Podgląd edytowalnej reklamy" className="block h-auto w-full rounded-lg border"
@@ -230,8 +238,10 @@ function AdEditorWorkspace({ ad, background, dimensions, owner }: Props & { owne
             <label className="space-y-1 text-xs">Krój pisma<select className="h-10 w-full rounded-md border bg-background px-2" value={selectedLayer.font} onChange={event => patch(selected, { font: event.target.value })}>{AD_FONTS.map(font => <option key={font}>{font}</option>)}</select></label>
             <label className="space-y-1 text-xs">Kolor napisu<Input type="color" value={selectedLayer.color} onChange={event => patch(selected, { color: event.target.value })}/></label>
             <label className="space-y-1 text-xs">Tło warstwy<Input type="color" value={selectedLayer.fill} onChange={event => patch(selected, { fill: event.target.value })}/></label>
+            <label className="col-span-2 space-y-1 text-xs">Podkład napisu<select aria-label="Podkład napisu" className="h-10 w-full rounded-md border bg-background px-2" value={selectedLayer.surface || 'solid'} onChange={event => patch(selected, { surface: event.target.value as AdLayer['surface'] })}><option value="none">Bez prostokąta, tekst na obrazie</option><option value="solid">Wypełnione pole</option><option value="marker">Prosty pasek koloru</option></select></label>
+            {selected === 'headline' && <><label className="col-span-2 space-y-1 text-xs">Wyróżniony fragment<Input value={selectedLayer.emphasis || ''} maxLength={160} onChange={event => patch(selected, { emphasis: event.target.value })}/></label><label className="space-y-1 text-xs">Kolor wyróżnienia<Input type="color" value={selectedLayer.accent || '#ffe098'} onChange={event => patch(selected, { accent: event.target.value })}/></label></>}
           </div>
-          <div className="flex flex-wrap gap-3 text-xs"><label><input type="checkbox" checked={selectedLayer.bold} onChange={event => patch(selected, { bold: event.target.checked })}/> Pogrubienie</label><label><input type="checkbox" checked={selectedLayer.align === 'center'} onChange={event => patch(selected, { align: event.target.checked ? 'center' : 'left' })}/> Wyśrodkuj</label></div>
+          <div className="flex flex-wrap gap-3 text-xs"><label><input type="checkbox" checked={selectedLayer.bold} onChange={event => patch(selected, { bold: event.target.checked })}/> Pogrubienie</label><label><input type="checkbox" checked={selectedLayer.align === 'center'} onChange={event => patch(selected, { align: event.target.checked ? 'center' : 'left' })}/> Wyśrodkuj</label><label><input type="checkbox" checked={selectedLayer.verticalAlign === 'middle'} onChange={event => patch(selected, { verticalAlign: event.target.checked ? 'middle' : 'top' })}/> Wyśrodkuj w pionie</label></div>
           <p className="text-xs text-muted-foreground">Długie napisy dopasowują się do ramki. Powiększ ramkę, aby uzyskać większy tekst.</p>
         </fieldset>}
         <section className="space-y-3 rounded-xl border p-3" aria-label="Kontrola jakości reklamy">
@@ -240,7 +250,7 @@ function AdEditorWorkspace({ ad, background, dimensions, owner }: Props & { owne
           {currentInspection?.issues.map((issue, i) => <p key={i} className="text-xs">{issue.message}{issue.replacement && ` Propozycja zapisu „${issue.replacement}”.`}</p>)}
           {currentInspection && <p className="text-xs">{currentInspection.sceneMatches ? 'Scena pasuje do opisu.' : 'Scena wymaga sprawdzenia.'} {currentInspection.sceneNote}</p>}
           {inspection && !currentInspection && <p className="text-xs text-muted-foreground">Projekt został zmieniony. Uruchom kontrolę AI ponownie.</p>}
-          <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" disabled={checking || working} onClick={() => void inspect()}>{checking ? 'Sprawdzam obraz i tekst…' : 'Sprawdź ponownie AI'}</Button><Button size="sm" disabled={checking || (!checks.length && !currentInspection?.issues.some(issue => issue.layerId))} onClick={() => commit(repairAdDesign(design, currentInspection?.issues.filter(issue => issue.kind === 'spelling') || []))}>Popraw wskazane błędy</Button></div>
+          <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" disabled={checking || working} onClick={() => void inspect()}>{checking ? 'Sprawdzam obraz i tekst…' : 'Sprawdź ponownie AI'}</Button><Button size="sm" disabled={checking || (!checks.length && !currentInspection?.issues.some(issue => issue.layerId))} onClick={() => commit(repairAdDesign(design, currentInspection?.issues.filter(issue => issue.kind === 'spelling') || [], checks))}>Popraw wskazane błędy</Button></div>
           <p className="text-xs text-muted-foreground">Poprawka koryguje marginesy, słaby kontrast i wskazane literówki, zachowując układ. Sprawdź propozycje pisowni przed zastosowaniem. Przy zbyt długim tekście powiększ ramkę lub skróć treść.</p>
           {(backgroundIssues.length > 0 || currentInspection?.sceneMatches === false) && <div className="space-y-2 border-t pt-3">
             <label className="block text-xs">Model poprawki tła<select className="mt-1 h-10 w-full rounded-md border bg-background px-2" value={editModels.selectedModel} onChange={event => editModels.setSelectedModel(event.target.value)}>{editModels.aiModels.map(model => <option key={model.id} value={model.id}>{model.label} · {model.cost} kredytów</option>)}</select></label>

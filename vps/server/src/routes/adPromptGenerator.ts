@@ -9,7 +9,7 @@ import { createLocalAdPromptSession, listLocalAdPromptSessions } from "../lib/lo
 import { requireAdGeneratorAccess } from "../middleware/requireAdGeneratorAccess.js";
 import { createRateLimitMiddleware } from '../middleware/rateLimit.js';
 import { requireAuthenticatedUser } from "../middleware/requireAuthenticatedUser.js";
-import { AD_PROMPT_MODEL, AdBriefError, AdProviderError, generateAdCampaign, type AdImage } from "../lib/adCreativeAi.js";
+import { AD_ANALYSIS_MODEL, AD_PROMPT_MODEL, AdBriefError, AdProviderError, generateAdCampaign, type AdImage } from "../lib/adCreativeAi.js";
 import { readCampaignOptions } from '../lib/adResearch.js';
 import { createAdResearchRouter } from './adResearch.js';
 
@@ -110,7 +110,7 @@ adPromptGeneratorRouter.post("/ad-generator/generate", deps.authenticate, requir
     const result = await deps.generate(user.id, input.description, input.images, controller.signal, options);
     const session = await deps.save({ userId: user.id, inputText: input.description, imageCount: input.images.length, prompts: result.prompts }).catch(() => null);
     return res.json({
-      ok: true, ...result, quota, creditsUsed: 0, model: AD_PROMPT_MODEL,
+      ok: true, ...result, quota, creditsUsed: 0, model: AD_PROMPT_MODEL, analysisModel: AD_ANALYSIS_MODEL,
       session: session ? { id: session.id, inputText: session.input_text, imageCount: session.image_count, prompts: session.prompts, createdAt: session.created_at } : null,
     });
   } catch (error) {
@@ -123,7 +123,7 @@ adPromptGeneratorRouter.post("/ad-generator/generate", deps.authenticate, requir
         : error instanceof AdProviderError && error.code === 'insufficient_quota'
           ? "Limit rozliczeniowy OpenAI został wyczerpany. Administrator musi sprawdzić saldo API; Twoje materiały zostały zachowane."
         : error instanceof AdProviderError && (error.code === 'model_not_found' || error.status === 403)
-          ? "Model GPT-5.6 Luna nie jest dostępny dla skonfigurowanego konta OpenAI. Administrator musi sprawdzić dostęp do modelu."
+          ? `Administrator musi sprawdzić dostęp konta OpenAI do modeli ${AD_ANALYSIS_MODEL.label} i ${AD_PROMPT_MODEL.label}.`
         : error instanceof AdProviderError && error.status === 429
           ? `Usługa AI ma obecnie ograniczoną dostępność. Materiały pozostały w formularzu. ${retryHint}`
           : `Nie udało się przygotować reklam. Materiały zostały zachowane. ${retryHint}`,

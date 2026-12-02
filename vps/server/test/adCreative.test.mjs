@@ -92,9 +92,23 @@ test('sixteen complete concepts include every style in four bounded batches', as
   assert.equal(calls.length, 5);
   assert(calls.slice(1).every(call => JSON.parse(call.input).styles.length === 4));
   assert.equal(calls[0].model, AD_ANALYSIS_MODEL.id);
-  assert.equal(calls[0].reasoningEffort, 'low');
-  assert.equal(calls[0].maxOutputTokens, 5000);
-  assert(calls.slice(1).every(call => call.model === undefined && call.reasoningEffort === 'low' && call.maxOutputTokens === 9000));
+  assert.equal(calls[0].reasoningEffort, 'medium');
+  assert.equal(calls[0].maxOutputTokens, 8000);
+  assert(calls.slice(1).every(call => call.model === undefined && call.reasoningEffort === 'medium' && call.maxOutputTokens === 12000));
+});
+
+test('object silhouettes and unmarked object faces do not introduce a person', () => {
+  const style = AD_STYLES.find(style => style.id === 'product');
+  const artDirectionEn = 'A palm-sized interlocking resin object on an ivory surface, cream on one face and green on the reverse. Its heavy silhouette is immediately recognizable. Keep every face unmarked and use a clean contact shadow. No people, faces, silhouettes or hands.';
+  const [ad] = parseAdConcepts({ concepts: [row(style, { includePeople: false, needsImage: false, artDirectionEn })] }, [style], parsedAnalysis());
+  assert.match(ad.prompt, /NO PEOPLE/);
+  assert.throws(() => parseAdConcepts({ concepts: [row(style, { includePeople: false, artDirectionEn: 'A woman holds the resin object. ' + artDirectionEn })] }, [style], parsedAnalysis()), /człowieka/);
+});
+
+test('retains five-word source copy instead of forcing an inaccurate abbreviation', () => {
+  const style = AD_STYLES[0];
+  const [ad] = parseAdConcepts({ concepts: [row(style, { badgePl: 'Dane z formularza w CRM' })] }, [style], parsedAnalysis());
+  assert.equal(ad.badgePl, 'Dane z formularza w CRM');
 });
 
 test('each full batch mixes two reference-led and two generated-from-scratch concepts', () => {
@@ -105,6 +119,24 @@ test('each full batch mixes two reference-led and two generated-from-scratch con
     concept.imageNote = 'AI wygeneruje neutralną scenę od podstaw.';
   }
   assert.throws(() => parseAdConcepts(data, styles, parsedAnalysis()), /miksu zdjęć referencyjnych/);
+});
+
+test('one invalid row keeps the other fifteen designs and repairs only the missing style', async () => {
+  let repairs = 0, calls = 0;
+  const result = await generateAdCampaign(async req => {
+    calls++;
+    if (req.images) return analysis;
+    const input = JSON.parse(req.input), requested = input.styles.map(style => AD_STYLES.find(item => item.id === style.id));
+    const data = concepts(requested);
+    if (input.avoidHooks) {
+      repairs++; assert.deepEqual(requested.map(style => style.id), ['impact']);
+      assert.equal(input.styles[0].requiredNeedsImage, true);
+    } else if (requested[0].id === 'impact') data.concepts[0].hookPl = 'za dużo słów '.repeat(5);
+    return data;
+  }, description, [], request().signal);
+  assert.equal(repairs, 1); assert.equal(calls, 6); assert.equal(result.prompts.length, 16); assert.equal(result.partial, false);
+  assert.equal(result.prompts.filter(ad => ad.needsImage).length, 6);
+  assert.equal(result.prompts.find(ad => ad.styleId === 'cinematic').hookPl, hooks[1]);
 });
 
 test('handmade styles keep their technique and need no reference portrait',()=>{
@@ -123,7 +155,7 @@ test('handmade styles keep their technique and need no reference portrait',()=>{
 
 test('short marketing hooks reject verbose headlines and dense handmade copy',()=>{
  const long='Automatyzuj faktury i obsługę wszystkich formularzy firmowych';
- assert.throws(()=>parseAdConcepts({concepts:[row(styles[0],{hookPl:long,emphasisPl:'Automatyzuj faktury'})]},[styles[0]],parsedAnalysis()),/tekst reklamy/);
+ assert.throws(()=>parseAdConcepts({concepts:[row(styles[0],{hookPl:long,emphasisPl:'Automatyzuj faktury'})]},[styles[0]],parsedAnalysis()),/hookPl.*6 słów/);
  const pinned=AD_STYLES.find(style=>style.id==='pinned');
  const dense=row(pinned,{subheadPl:'Cały proces obsługi danych w Twojej firmie',benefitsPl:['Zapisuj dane w swoim CRM','Wysyłaj gotowe faktury do klientów','Porządkuj firmowe dane każdego dnia']});
  assert.throws(()=>parseAdConcepts({concepts:[dense]},[pinned],parsedAnalysis()),/Zbyt długie/);
@@ -172,13 +204,13 @@ test('a concept without a person gets a people-free lock, including older saved 
  const invalid={concepts:[row(styles[0],{includePeople:false})]};
  assert.throws(()=>parseAdConcepts(invalid,[styles[0]],parsedAnalysis()),/bez postaci/);
 });
-test('a failed scenic batch is repaired by requesting its missing styles with unique hooks',async()=>{
+for (const failedGroup of ['jungle', 'collage']) test(`a failed ${failedGroup} batch is repaired by requesting its missing styles with unique hooks`,async()=>{
  let failures=0,repairs=0;
  const result=await generateAdCampaign(async req=>{
   if(req.images)return analysis;
   const input=JSON.parse(req.input),requested=input.styles.map(style=>AD_STYLES.find(item=>item.id===style.id));
-  if(requested[0].id==='jungle'&&!input.avoidHooks){failures++;throw Error('Temporary malformed scenic group');}
-  if(input.avoidHooks){repairs++;assert.deepEqual(requested.map(item=>item.id),['jungle','pool','mountains','worksite']);}
+  if(requested[0].id===failedGroup&&!input.avoidHooks){failures++;throw Error('Temporary malformed group');}
+  if(input.avoidHooks){repairs++;assert.deepEqual(requested.map(item=>item.id),failedGroup==='jungle'?['jungle','pool','mountains','worksite']:['collage','contrast','demo','premium']);}
   return concepts(requested);
  },description,[],request().signal);
  assert.equal(failures,2);assert.equal(repairs,1);assert.equal(result.prompts.length,16);assert.equal(result.partial,false);
@@ -250,7 +282,7 @@ test('one failed group preserves the other twelve concepts and marks partial', a
     const input = JSON.parse(req.input);
     return concepts(AD_STYLES.filter(s => input.styles.some(x => x.id === s.id)));
   }, description, [], request().signal);
-  assert.equal(failed, 2); assert.equal(result.prompts.length, 12); assert.equal(result.partial, true);
+  assert.equal(failed, 4); assert.equal(result.prompts.length, 12); assert.equal(result.partial, true);
 });
 test('cancellation never starts provider work', async () => {
   const controller = new AbortController(); controller.abort(); let calls = 0;
@@ -266,7 +298,7 @@ test('provider authorization failures are not retried or lost behind a generic J
   }, description, [], request().signal), error => error instanceof AdProviderError && error.status === 403);
   assert.equal(calls, 5);
 });
-test('Responses client supports fast Luna analysis and keeps Sol defaults for concepts', async t => {
+test('Responses client uses GPT-6.2 Astra for vision and GPT-6.2 Sol for concepts', async t => {
   let body; const usage = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.openai.com/v1/responses');
@@ -276,7 +308,7 @@ test('Responses client supports fast Luna analysis and keeps Sol defaults for co
   });
   const client = createAdJsonClient('test-not-a-key', value => usage.push(value));
   assert.deepEqual(await client({ ...request(), schema: ANALYSIS_SCHEMA, images: [{ data: 'AAAA', mediaType: 'image/png' }], model: AD_ANALYSIS_MODEL.id, reasoningEffort: 'low', maxOutputTokens: 5000 }), { ok: true });
-  assert.equal(body.model, 'gpt-5.6-luna'); assert.equal(AD_ANALYSIS_MODEL.id, body.model);
+  assert.equal(body.model, 'gpt-6.2-astra'); assert.equal(AD_ANALYSIS_MODEL.id, body.model);
   assert.equal(body.store, false); assert.deepEqual(body.reasoning, { effort: 'low' });
   assert.equal(body.max_output_tokens, 5000); assert.equal(body.temperature, undefined);
   assert.equal(body.text.format.type, 'json_schema'); assert.equal(body.text.format.strict, true);
@@ -284,7 +316,7 @@ test('Responses client supports fast Luna analysis and keeps Sol defaults for co
   assert.deepEqual(usage, [{ inputTokens: 30, outputTokens: 20, reasoningTokens: 10, cachedInputTokens: 0, cacheWriteTokens: 0 }]);
 
   assert.deepEqual(await client(request()), { ok: true });
-  assert.equal(body.model, 'gpt-5.6-sol'); assert.equal(AD_PROMPT_MODEL.id, body.model);
+  assert.equal(body.model, 'gpt-6.2-sol'); assert.equal(AD_PROMPT_MODEL.id, body.model);
   assert.equal(body.store, false); assert.deepEqual(body.reasoning, { effort: 'medium' });
   assert.equal(body.max_output_tokens, 12000); assert.equal(body.temperature, undefined);
   assert.equal(body.text.format.type, 'json_schema'); assert.equal(body.text.format.strict, true);
@@ -305,7 +337,7 @@ test('both schemas require all fields and forbid extra fields recursively', () =
   assert.equal(toOpenAiAdSchema(CONCEPT_SCHEMA).properties.concepts.maxItems, 4);
   assert.equal(ANALYSIS_SCHEMA.type, 'OBJECT');
 });
-test('Sol refusals and account limits are explicit and never fall back to another model', async t => {
+test('Astra refusals and account limits are explicit and never fall back to another model', async t => {
   const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal' }] }] }));
   const client = createAdJsonClient('test-not-a-key');
   await assert.rejects(client(request()), error => error.code === 'refusal' && !error.retryable);

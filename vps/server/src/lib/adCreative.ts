@@ -50,8 +50,8 @@ export function excludesAdPeople(text: string): boolean {
 function describesAdPeople(direction: string): boolean {
   const positive = direction
     .replace(/\b(?:no|without|exclude|avoid|never add|do not add)\b[^.!?;]*(?:[.!?;]|$)/gi, '')
-    .replace(/\bhand[ -](?:drawn|sketched|lettered|cut|made)\b|\b(?:crisp|object|product) silhouette\b/gi, '');
-  return /\b(?:person|people|human|man|woman|men|women|child|children|face|portrait|silhouette|owner|expert|instructor|worker|hiker|someone|hands?)\b/i.test(positive);
+    .replace(/\bhand[ -](?:drawn|sketched|lettered|cut|made|rendered|colored|coloured|crafted|inked|painted|held)\b|\b(?:every|each|all|one|opposite|other|flat|unmarked|blank|front|reverse|upper|lower|back|outer|inner) faces?\b|\bhuman[ -](?:scale|eye[ -]level)\b|\b(?:people|human|portrait)[ -]free\b/gi, '');
+  return /\b(?:person|people|human|man|woman|men|women|child|children|face|portrait|owner|expert|instructor|worker|hiker|someone|hands?)\b/i.test(positive);
 }
 
 const AD_NO_PEOPLE = 'SUBJECT LOCK: This advertisement contains NO PEOPLE. Do not add a person, face, portrait, silhouette, body, hands, bystander or human reflection, including on screens or posters. Compose the scene with the specified environment, product, objects and typography. This overrides any generic suggestion of a person in a style or reference instruction.';
@@ -82,6 +82,7 @@ Ustal: co jest sprzedawane, komu, jaki konkretny problem rozwiązuje, jak dział
 facts to najważniejsze fakty ze źródła, każdy z unikalnym id F1, F2..., source = opis lub zdjęcie 1... oraz krótkim dosłownym cytatem w quote. Dla zdjęcia bez napisów quote jest pustym tekstem, a text opisuje tylko widoczny produkt, osobę, otoczenie lub czynność; nie dopisuj właściwości produktu ani tożsamości osoby. Tekst na obrazach odczytaj uważnie. Nieczytelnych liczb nie zgaduj. Wizerunek osoby nie potwierdza jej zawodu ani wyników.
 Rozróżniaj własną ofertę od inspiracji: zdjęcie przykładowej reklamy może wyznaczać styl, nie przenosi jej cen, darmowych bonusów ani obietnic na ofertę użytkownika.
 W visualEvidence i brandCues zapisz konkretne cechy inspiracji: proporcje ogromnego nagłówka, wycięcie postaci, faktura tła, akcenty, strzałki, obrys i poświata CTA. Nie redukuj stylu do samego tematu (np. lista błędów) ani koloru. Cechy inspiracji nie są obowiązkową identyfikacją marki i nie kasują różnorodności pozostałych kierunków.
+Oceń zdjęcie jak dyrektor artystyczny: opisz dominujący obiekt, jego skalę w kadrze, relację tekstu do obrazu, faktyczną technikę wykonania, kierunek światła i najważniejsze szczegóły produktu. Odróżnij realny produkt od dekoracji. Jeśli zdjęcie zawiera słaby projekt, nie kopiuj przypadkowych paneli, malutkich elementów ani braku hierarchii. Zachowaj tylko celowe, dobre cechy inspiracji. Nie nazywaj ogólnego zdjęcia reklamą dobrze konwertującą na podstawie samego wyglądu.
 concreteBenefits to skutki konkretnych cech: funkcja → co ułatwia → co odbiorca zyskuje. Np. automatyczne wysyłanie faktur → bez ręcznego przepisywania danych. Nie dodawaj liczby oszczędzonych godzin, jeśli nie ma jej w źródle.
 Zachowaj kontekst liczb: wpłata miesięczna nie jest ceną kursu, symulacja kapitału nie jest osiągniętym wynikiem ani gwarancją. W exactClaims opisz ten kontekst. Nie kopiuj niepotwierdzonych obietnic jako dowodów.
 proofPoints to wyłącznie podane dowody, differentiators to rzeczywiste cechy oferty. Usuń puste korzyści typu pewny start, bez chaosu, realny wzrost.
@@ -89,11 +90,14 @@ Brak danych = pusty tekst lub tablica i najwyżej 3 konkretne pytania w missingI
 
 export const CONCEPT_INSTRUCTIONS = `Jesteś polskim copywriterem i dyrektorem artystycznym kampanii digital. Przygotuj koncepcję dla KAŻDEGO podanego stylu, w tej samej kolejności. Style dotyczą wyglądu, nigdy wymuszonego tematu.
 Najpierw dopasuj komunikat do oferty, potem zaprojektuj scenę. Każda reklama musi mieć inny kąt: problem klienta, konkretna korzyść, obiekcja, demonstracja, ciekawość, wyróżnik lub konkretny następny krok. Nie powtarzaj jednego hasła w różnych kolorach.
+Jeśli styl ma hookAngle, oprzyj nagłówek na tym wskazanym kącie komunikacji, nadal wyłącznie na faktach. To rozdziela komunikaty pomiędzy równolegle tworzone grupy. Nie przepisuj nazwy hookAngle do widocznego tekstu.
+Projektuj jako doświadczony dyrektor artystyczny: jeden mocny pomysł widoczny w miniaturze, duży rozpoznawalny bohater i zdecydowana typografia. Wybierz dosłowną demonstrację mechanizmu albo jedną zrozumiałą metaforę; nie dodawaj przypadkowych symboli na kamiennych tabliczkach, nagrobków, tarcz, monet, laptopa czy strzałek wyłącznie po to, aby zapełnić kadr. Każdy przedmiot musi mieć uzasadnienie w ofercie i wyglądać naturalnie w otoczeniu. Nie układaj pięciu osobnych kart z tekstem. Koncepcje mają wyraźnie różnić się kadrem, materiałem, skalą bohatera i hierarchią, nie samym tłem. Szkic ma być odważny i prosty, karteczka ma wyglądać jak fizyczna kartka z napisem, a fotografia jak reklama z jedną celową sceną.
+Ilustracja musi działać także po usunięciu wszystkich napisów, ponieważ aplikacja może nakładać edytowalne warstwy. W każdym stylu, również editorial i minimal, wybierz wyraźny obiekt, fizyczny proces lub jeden prosty symbol związany z ofertą. Sam nagłówek, litera albo cyfra nie mogą być jedyną ilustracją. Nie wpisuj treści copy do opisu obiektu. Nie wymyślaj fizycznego produktu lub materiału do pobrania dla usługi, która ich nie oferuje; rekwizyt jest wyłącznie metaforą.
 Hook: 2-6 słów naturalnej polszczyzny, maksymalnie 65 znaków, celuj w 3-5 słów. Jedna krótka myśl marketingowa: konkretny problem, korzyść, obiekcja albo ciekawość oparta na ofercie. Przykładowy rytm: „Faktury robią się same”, „Nie zgaduj wejścia”, „Mniej klikania. Więcej czasu.” — korzystaj z takiego rytmu tylko wtedy, gdy fakty go uzasadniają. Unikaj zdań opisujących cały program, nagłówków artykułu i pustych sloganów typu „Odkryj nowe możliwości”. Pisz różne kąty, nie szesnaście parafraz tego samego hasła. Nie wymyślaj wyniku, ceny, gwarancji ani pilności.
 emphasisPl: wybierz dokładny, ciągły fragment hookPl składający się z 1-4 słów. Ma to być najważniejszy konkret, który na obrazie otrzyma inny kolor, większą skalę oraz podkreślenie/marker/blok. Skopiuj fragment znak w znak z hookPl; nie dodawaj nowego tekstu i nie wybieraj pustych słów typu „czy”, „i”, „na”.
 W stylach sketch, doodle, minimal i pinned łącznie maksymalnie 20 widocznych słów, najlepiej sam hook + jedna korzyść + CTA. Często pomijaj podtytuł, badge i listę ticków, żeby zostawić oddech ilustracji. Podtytuł w pozostałych stylach: opcjonalny, do 8 słów. Korzyści: 0-3 konkretne frazy, każda 2-5 słów, bez znaku tick (aplikacja doda go sama). W stylach impact, contrast i product preferuj 2-3 ticki, o ile źródło je uzasadnia. W premium/editorial można je pominąć. Nie zmuszaj każdej koncepcji do tej samej listy.
 CTA: 2-4 słowa, czasownik + konkretny kolejny krok wynikający z oferty, np. Zapisz się na webinar, Odbierz poradnik, Zapytaj o wycenę. Pobierz tylko dla materiału do pobrania, gratis tylko jeśli źródło to potwierdza. Bez fałszywej pilności i wymyślonych bonusów. Dla niejasnej oferty użyj Poznaj szczegóły.
-badgePl: opcjonalny, do 4 słów, tylko podana w źródle cecha. Łącznie maksymalnie 36 widocznych słów. Teksty muszą mieć polskie znaki. Żadne pole copy nie może zawierać instrukcji, etykiet technicznych, cudzysłowów ani placeholderów.
+badgePl: opcjonalny, do 6 słów, tylko podana w źródle cecha lub ważne zastrzeżenie ze źródła. Nie skracaj istotnego zastrzeżenia tak, aby zmienić jego sens. Łącznie maksymalnie 36 widocznych słów. Teksty muszą mieć polskie znaki. Żadne pole copy nie może zawierać instrukcji, etykiet technicznych, cudzysłowów ani placeholderów.
 sourceFactIds: 1-4 istniejące id z facts, które uzasadniają tę reklamę. Fakty z przykładu stylu nie stają się dowodami dla oferty. Nie wymyślaj ceny, wyników, gwarancji, oszczędności czasu, opinii, liczby klientów czy nowych usług.
 sceneConcept (PL): bohater/produkt + czynność + tło + związek z hookiem. whyItWorks (PL): jedno zdanie wyjaśniające pomysł, nie zapewnienie o konwersji. hookMechanism (PL): krótka nazwa kąta komunikacji.
 artDirectionEn (EN): 80-160 słów konkretnej instrukcji rysowania. Opisz pierwszy plan, bohatera w działaniu, tło, 1-3 związane z ofertą rekwizyty, kierunek światła i maksymalnie 2 efekty dopasowane do stylu. Wariant impact ma OGROMNY skondensowany nagłówek, wyciętą postać/produkt, głębokie fakturowane tło, kontrastowy akcent, proste ikony lub rekwizyty, kierunkową strzałkę i szeroki mocny CTA z obrysem i kontrolowaną poświatą. To język wizualny reklamy, nie obowiązkowa checklista błędów, darmowy materiał ani wielka liczba. Scena filmowa ma opowiadać historię, kolaż operować fakturą, premium materiałami i światłem. Nie wszędzie neon, wykres, doradca i tablet.
@@ -151,9 +155,11 @@ export function parseAdAnalysis(value: unknown, description: string, imageCount:
 }
 
 const technicalCopy = /TEXT SAFE ZONE|TEXT VERIFICATION|LOCKED COPY|ART DIRECTION|COMPOSITION MAP|BEGIN_VISIBLE|END_VISIBLE|canvas width|margin on every|render exactly|\[[^\]]+\]/i;
-function copyValue(value: unknown, maxWords: number, required = false): string {
+function copyValue(value: unknown, maxWords: number, required = false, field = 'copy'): string {
   const copy = normalizeSpace(textValue(value, 1000)).replace(/^[✓✔☑]\s*/, '').replace(/^["„“]+|["”]+$/g, '');
-  if ((required && !copy) || copy.length > 140 || copy.split(/\s+/).length > maxWords || technicalCopy.test(copy)) throw new Error('Niepoprawny tekst reklamy.');
+  if (required && !copy) throw new Error(`Pole ${field} jest wymagane.`);
+  if (copy.length > 140 || copy.split(/\s+/).length > maxWords) throw new Error(`Pole ${field}: maksymalnie ${maxWords} słów i 140 znaków.`);
+  if (technicalCopy.test(copy)) throw new Error(`Pole ${field} zawiera instrukcję zamiast tekstu reklamy.`);
   return copy;
 }
 
@@ -176,7 +182,8 @@ export function compileAdBackground(prompt: string): string {
     `Visual technique: ${section('Visual style requirements')}`,
     `Scene and subject: ${scene}`,
     `Composition variation: ${prompt.split('TEST VARIATION (drawing instructions only): ')[1]?.slice(0, 1000) || 'Follow the original concept.'}`,
-    'COMPOSITION FOR EDITABLE COPY: Place the main product, person or visual subject in the rightmost 35% of the frame. Reserve the left 62% for a quiet low-detail copy area and keep the bottom 18% calm. For pinned paper, put one large BLANK note across the left area and keep pins clear of that area. Keep all essential objects fully inside the frame.',
+    'COMPOSITION FOR EDITABLE COPY: Create one continuous art-directed composition, never a UI template or a stack of text panels. Place a LARGE recognizable hero mostly on the right, with its essential silhouette in the rightmost 38% and natural depth extending into the scene. The environment must fill the canvas and remain recognizable. Reserve the left 62% for low-detail copy that blends naturally into the scene; keep the bottom 18% calm. For photography, make the left copy zone naturally dark with soft lighting, not a black rectangle. For sketch, doodle, minimal and editorial, use clean pale paper or a pale flat left area. For pinned paper, place one large BLANK pale note spanning x=4..67%, y=6..77%, with its pin above the interior copy area. Never draw individual boxes for each text item. Keep all essential objects fully inside the frame.',
+    'COMMERCIAL ART DIRECTION: One clear visual idea, confident crop, rich material detail appropriate to the requested technique, believable object scale, deliberate lighting and a distinctive silhouette at thumbnail size. Use at most two meaningful supporting props. Do not scatter tiny unrelated icons, fake dashboards, stone tablets, tombstones, shields or generic money symbols around the scene. Never add decorative objects merely to fill space. Paper stays tactile, pencil stays visibly hand-drawn, flat illustration stays flat, and photography stays photographic. Avoid bland stock imagery and generic wallpaper.',
     adSubjectInstructions(prompt),
     'ABSOLUTE TEXT-FREE OUTPUT: Render zero words, letters, digits, headlines, labels, handwriting, captions, logos, watermarks or CTA buttons. All screens, papers, signs and packaging must be blank or simple icon-only objects. Ignore every typography, headline or CTA suggestion in the visual technique or scene. Editable text and buttons will be rendered by the application later. Preserve the requested artistic technique and actual environment.',
   ].join('\n\n');
@@ -232,12 +239,12 @@ export function parseAdConcepts(value: unknown, styles: readonly typeof AD_STYLE
     const matches = rows.map(objectValue).filter(r => r.styleId === style.id);
     if (matches.length !== 1) throw new Error('Powtórzony lub brakujący styl.');
     const r = matches[0];
-    const hookPl = copyValue(r.hookPl, 6, true);
+    const hookPl = copyValue(r.hookPl, 6, true, 'hookPl');
     if (hookPl.length > 65) throw new Error('Nagłówek reklamy jest zbyt długi.');
-    const emphasisPl = copyValue(r.emphasisPl, 4, true);
+    const emphasisPl = copyValue(r.emphasisPl, 4, true, 'emphasisPl');
     if (!hookPl.toLocaleLowerCase('pl').includes(emphasisPl.toLocaleLowerCase('pl')) || /^(czy|i|lub|na|do|od|w|z)$/i.test(emphasisPl)) throw new Error('Niepoprawne wyróżnienie nagłówka.');
-    const benefitsPl = listValue(r.benefitsPl, 3).map(b => copyValue(b, 6)).filter(Boolean);
-    const subheadPl = copyValue(r.subheadPl, 8), ctaPl = copyValue(r.ctaPl, 5, true), badgePl = copyValue(r.badgePl, 4);
+    const benefitsPl = listValue(r.benefitsPl, 3).map(b => copyValue(b, 6, false, 'benefitsPl')).filter(Boolean);
+    const subheadPl = copyValue(r.subheadPl, 8, false, 'subheadPl'), ctaPl = copyValue(r.ctaPl, 5, true, 'ctaPl'), badgePl = copyValue(r.badgePl, 6, false, 'badgePl');
     const words = [hookPl, subheadPl, ...benefitsPl, badgePl, ctaPl].filter(Boolean).join(' ').split(/\s+/).length;
     const hookKey = hookPl.toLocaleLowerCase('pl');
     const maxWords = style.category === 'handmade' ? 20 : 36;

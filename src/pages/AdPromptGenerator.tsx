@@ -27,7 +27,7 @@ type Analysis = {
   offer: string; audience: string; campaignGoal: string; mechanisms: string[];
   concreteBenefits: string[]; missingInformation: string[];
 };
-type GenerateResponse = { ok: boolean; prompts: AdPromptResult[]; analysis?: Analysis; partial?: boolean; model?: { id: string; label: string } };
+type GenerateResponse = { ok: boolean; prompts: AdPromptResult[]; analysis?: Analysis; partial?: boolean; model?: { id: string; label: string }; analysisModel?: { id: string; label: string } };
 const FILTERS = [
   ['all', 'Wszystkie'], ['performance', 'Sprzedażowe'], ['scenic', 'Sceniczne'], ['creative', 'Kreatywne'],
   ['modern', 'Nowoczesne'], ['educational', 'Edukacyjne'], ['premium', 'Premium'],
@@ -286,7 +286,7 @@ export default function AdPromptGenerator() {
 
       {result && <section ref={resultsRef} className="mt-9 scroll-mt-24 space-y-5" aria-label="Propozycje reklam">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div><p className="mb-1 text-sm text-primary">Wybierz kierunek</p><h2 className="text-2xl font-bold">{prompts.length} pomysłów na Twoją reklamę</h2>{result.model?.label && <p className="mt-2 text-xs text-muted-foreground">Prompty przygotował: {result.model.label}</p>}</div>
+          <div><p className="mb-1 text-sm text-primary">Wybierz kierunek</p><h2 className="text-2xl font-bold">{prompts.length} pomysłów na Twoją reklamę</h2>{result.analysisModel?.label && <p className="mt-2 text-xs text-muted-foreground">Analiza zdjęć i oferty: {result.analysisModel.label}</p>}{result.model?.label && <p className="mt-2 text-xs text-muted-foreground">Koncepcje i prompty: {result.model.label}</p>}</div>
           <p className="max-w-md text-sm leading-relaxed text-muted-foreground">Karty to podgląd tekstu, nie gotowe grafiki. Wybierz „Wygeneruj grafikę tutaj”, aby porównać kompozycje A/B/C bez opuszczania Studia, lub „Użyj tej reklamy”, aby przejść do pełnego generatora.</p>
         </div>
         {result.partial && <p role="status" className="rounded-xl border bg-muted/40 p-3 text-sm">Część propozycji nie przeszła sprawdzenia. Pokazujemy {prompts.length} gotowych pomysłów; możesz też przygotować nowy zestaw.</p>}

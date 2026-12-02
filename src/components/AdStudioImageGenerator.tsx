@@ -22,7 +22,7 @@ export function AdStudioImageGenerator(props: { ad: AdPromptResult; index: numbe
   return <div className="space-y-3"><Button type="button" variant="outline" className="h-auto min-h-11 w-full gap-2 whitespace-normal" disabled={props.disabled} onClick={()=>setOpen(true)}><ImagePlus className="h-4 w-4"/>{open?'Ustawienia i wygenerowane grafiki':'Wygeneruj grafikę tutaj'}</Button>{open&&<ImagePanel key={user?.id||'guest'} {...props}/>}</div>;
 }
 function ImagePanel({ ad,index,disabled,onBusyChange }: { ad: AdPromptResult; index: number; disabled: boolean; onBusyChange: (busy: boolean) => void }) {
-  const { aiModels,selectedModel,selectedModelOption:model,setSelectedModel,loading:modelsLoading }=useAiModels({purpose:'generation'});
+  const { aiModels,selectedModel,selectedModelOption:model,setSelectedModel,loading:modelsLoading }=useAiModels({purpose:'generation',preferredModelId:'openai-gpt-image-2.5-sunburst'});
   const credits=useCredits();
   const [dimensions,setDimensions]=useState('1024x1024'),[variant,setVariant]=useState<keyof typeof VARIANTS>('concept');
   const [layered,setLayered]=useState(true);
