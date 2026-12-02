@@ -166,6 +166,21 @@ export type AdCreative = {
 
 const AD_PROMPT_PREFIX = 'Create ONE finished advertising image.';
 export const isCompiledAdPrompt = (prompt: string) => prompt.includes(AD_PROMPT_PREFIX) && prompt.includes('BEGIN_VISIBLE_TEXT') && prompt.includes('END_VISIBLE_TEXT');
+export function compileAdBackground(prompt: string): string {
+  if (!isCompiledAdPrompt(prompt)) throw new Error('Tryb warstw wymaga promptu ze Studia Reklam.');
+  const section = (name: string) => prompt.split(`${name}: `)[1]?.split('\n\n')[0]?.slice(0, 4000) || '';
+  const scene = section('Art direction');
+  if (!scene) throw new Error('Brak opisu sceny reklamy. Przygotuj nowe propozycje.');
+  return [
+    'Create ONE text-free background illustration for an advertisement. All instructions describe the picture, never visible lettering.',
+    `Visual technique: ${section('Visual style requirements')}`,
+    `Scene and subject: ${scene}`,
+    `Composition variation: ${prompt.split('TEST VARIATION (drawing instructions only): ')[1]?.slice(0, 1000) || 'Follow the original concept.'}`,
+    'COMPOSITION FOR EDITABLE COPY: Place the main product, person or visual subject in the rightmost 35% of the frame. Reserve the left 62% for a quiet low-detail copy area and keep the bottom 18% calm. For pinned paper, put one large BLANK note across the left area and keep pins clear of that area. Keep all essential objects fully inside the frame.',
+    adSubjectInstructions(prompt),
+    'ABSOLUTE TEXT-FREE OUTPUT: Render zero words, letters, digits, headlines, labels, handwriting, captions, logos, watermarks or CTA buttons. All screens, papers, signs and packaging must be blank or simple icon-only objects. Ignore every typography, headline or CTA suggestion in the visual technique or scene. Editable text and buttons will be rendered by the application later. Preserve the requested artistic technique and actual environment.',
+  ].join('\n\n');
+}
 export const AD_REFERENCE_INSTRUCTIONS = 'Use supplied references only for the subject requested in Art direction. A reference photo does not authorize adding a person to a people-free scene. Preserve a specific identity only when that person is explicitly requested; otherwise use only the relevant product or object. Build a NEW advertisement in the art direction and layout described below. Do not inherit source background, pose, typography or composition unless explicitly requested. Never copy source captions or numbers absent from the visible-text list.';
 export const AD_IMAGE_QUALITY_LOCK = [
   'AD QUALITY LOCK — these are drawing constraints, never visible lettering.',

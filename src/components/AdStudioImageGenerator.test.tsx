@@ -4,6 +4,7 @@ import { afterEach,beforeEach,expect,it,vi } from 'vitest';
 import { AdStudioImageGenerator } from './AdStudioImageGenerator';
 import { vpsFetch } from '@/lib/vpsApi';
 vi.mock('@/lib/vpsApi',()=>({vpsFetch:vi.fn()}));
+vi.mock('@/components/AdLayeredEditor',()=>({AdLayeredEditor:()=> <div>Edytor warstw reklamy</div>}));
 const {credits,model,session}=vi.hoisted(()=>({credits:{isAdmin:false,balance:100,loading:false,refetch:vi.fn()},model:{id:'image-model',label:'Testowy model',cost:25,supportsReferenceImages:true},session:{user:{id:'user'}}}));
 vi.mock('@/hooks/useCredits',()=>({useCredits:()=>credits}));
 vi.mock('@/hooks/useAuth',()=>({useAuth:()=>session}));
@@ -12,7 +13,7 @@ vi.mock('@/lib/authSession',()=>({getStoredAuthSession:()=>session}));
 vi.mock('@/lib/localDesignExport',()=>({readLocalDesignImage:vi.fn(async()=>({dataUrl:'data:image/png;base64,AA=='})),saveLocalBlob:vi.fn()}));
 const ad={title:'Reklama',hookPl:'Sprawdź ofertę',prompt:'Create ONE finished advertising image. Original approved copy.',needsImage:false,imageNote:'',styleId:'impact'};
 const busy=vi.fn();
-function open(needsImage=false){render(<MemoryRouter><AdStudioImageGenerator ad={{...ad,needsImage}} index={0} disabled={false} onBusyChange={busy}/></MemoryRouter>);fireEvent.click(screen.getByRole('button',{name:'Wygeneruj grafikę tutaj'}));}
+function open(needsImage=false,layered=false){render(<MemoryRouter><AdStudioImageGenerator ad={{...ad,needsImage}} index={0} disabled={false} onBusyChange={busy}/></MemoryRouter>);fireEvent.click(screen.getByRole('button',{name:'Wygeneruj grafikę tutaj'}));if(!layered)fireEvent.click(screen.getByRole('checkbox',{name:'Edytowalne napisy i CTA'}));}
 beforeEach(()=>{credits.balance=100;credits.isAdmin=false;session.user.id='user';model.supportsReferenceImages=true;vi.mocked(vpsFetch).mockImplementation(async path=>path.includes('reference-upload')?{path:'graphics/user/references/ref.png'} as never:{imageUrl:'https://images.test/ad.png'} as never);});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('generates one priced image with the chosen composition and format, without losing approved copy',async()=>{
@@ -40,4 +41,13 @@ it('lets the administrator generate more than three images for one idea',async()
  }
  expect(screen.getByRole('button',{name:'Generuj 1 grafikę · administrator'})).toBeEnabled();
  expect(screen.getByText(/bez limitu wyników/)).toBeVisible();
+});
+it('defaults to a text-free background and opens its layer editor after generation',async()=>{
+ open(false,true);
+ expect(screen.getByRole('checkbox',{name:'Edytowalne napisy i CTA'})).toBeChecked();
+ fireEvent.click(screen.getByRole('button',{name:'Generuj 1 grafikę · 25 kredytów'}));
+ await screen.findByText('Edytor warstw reklamy');
+ const body=JSON.parse(vi.mocked(vpsFetch).mock.calls[0][1]!.body as string);
+ expect(body.adBackgroundOnly).toBe(true);
+ expect(screen.getByRole('img',{name:'Tło reklamy 1, wariant 1'})).toBeVisible();
 });

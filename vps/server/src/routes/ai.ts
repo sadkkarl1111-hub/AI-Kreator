@@ -4,7 +4,7 @@ import { Router, type RequestHandler } from "express";
 import { createCarouselImageRouter } from "./carouselImage.js";
 import sharp from "sharp";
 import { applyEditMask, badgeEditInstruction, finishBadgeEdit, ImageEditInputError, isBadgeRecolor, prepareEditInput, preservingEditPrompt, type PreparedEditMask } from "../lib/imageEditing.js";
-import { AD_IMAGE_QUALITY_LOCK, AD_REFERENCE_INSTRUCTIONS, adSubjectInstructions, isCompiledAdPrompt } from "../lib/adCreative.js";
+import { AD_IMAGE_QUALITY_LOCK, AD_REFERENCE_INSTRUCTIONS, adSubjectInstructions, compileAdBackground, isCompiledAdPrompt } from "../lib/adCreative.js";
 import { env } from "../config/env.js";
 import { deleteGraphicFile } from "../lib/graphics.js";
 import { getLocalCreditUsageTotalSince, listLocalCreditPurchases, upsertLocalCreditUsageRows } from "../lib/localBillingData.js";
@@ -50,6 +50,7 @@ type GeneratedImageResult = {
 };
 
 type GenerateImageBody = {
+  adBackgroundOnly?: boolean;
   background?: ImageBackground;
   expectedCreditCost?: number;
   prompt?: string;
@@ -1045,7 +1046,7 @@ const generateWithGemini = async (
     referenceImages.length > 0
       ? [
           {
-            text: isCompiledAdPrompt(fullPrompt)
+            text: (isCompiledAdPrompt(fullPrompt) || fullPrompt.includes("Create ONE text-free background illustration"))
               ? `${AD_REFERENCE_INSTRUCTIONS} ${fullPrompt}`
               : `Use these ${referenceImages.length} reference image(s) as the primary visual source. Preserve their palette, composition, line style, proportions, and design language as closely as possible. If the user asks for a small change, keep everything else unchanged. ${fullPrompt}`,
           },
@@ -1111,7 +1112,7 @@ export const generateWithOpenAI = async (
     formData.append("model", apiModel);
     formData.append(
       "prompt",
-      isCompiledAdPrompt(fullPrompt)
+      (isCompiledAdPrompt(fullPrompt) || fullPrompt.includes("Create ONE text-free background illustration"))
         ? `${AD_REFERENCE_INSTRUCTIONS} ${fullPrompt}`
         : `Use the provided image references as the primary visual source. Preserve their identity, palette, composition, and style whenever possible. ${fullPrompt}`
     );
@@ -1332,6 +1333,11 @@ const generateImageHandler: RequestHandler = async (request, response) => {
     const user = request.authUser!;
     const body = (request.body || {}) as GenerateImageBody;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+    let backgroundPrompt: string | null = null;
+    if (body.adBackgroundOnly === true) {
+      try { backgroundPrompt = compileAdBackground(prompt); }
+      catch (error) { return jsonError(response, error instanceof Error ? error.message : 'Niepoprawny prompt reklamy.', 400); }
+    }
     const style = typeof body.style === "string" ? body.style : "realistic";
     const dimensions = typeof body.dimensions === "string" ? body.dimensions : undefined;
     const refPaths = Array.isArray(body.referenceImagePaths) ? body.referenceImagePaths.filter((value): value is string => typeof value === "string") : [];
@@ -1442,7 +1448,9 @@ const generateImageHandler: RequestHandler = async (request, response) => {
     }
 
     const apiKey = await getModelApiKey(selectedModelId, modelProvider, apiModel);
-    const fullPrompt = buildGenerationPrompt(prompt, style, dimensions);
+    const fullPrompt = backgroundPrompt
+      ? `${backgroundPrompt}\n\nUse the selected ${getImageAspectRatio(dimensions)} canvas, target dimensions ${dimensions || '1024x1024'}.`
+      : buildGenerationPrompt(prompt, style, dimensions);
     const creditsReserved = await deductCreditsLocally(user.id, totalCost, isAdmin);
     reservedCredits = { userId: user.id, cost: totalCost, active: creditsReserved };
     const generationConcurrency = requestedCount > 1 ? 2 : 1;
@@ -1583,7 +1591,7 @@ aiRouter.post("/ai/edit-image", requireAuthenticatedUser, aiEditRateLimit, async
     // Editing cost follows the selected server-side model. A client-controlled
     // tool id must not be able to lower or otherwise override that price.
     const editCost = modelConfig.credit_cost || 50;
-    if (allowRecomposition && body.expectedCreditCost !== undefined && body.expectedCreditCost !== editCost) {
+    if (body.expectedCreditCost !== undefined && body.expectedCreditCost !== editCost) {
       throw new AiRouteError("Cena modelu się zmieniła. Odśwież stronę i sprawdź koszt.", 409);
     }
 

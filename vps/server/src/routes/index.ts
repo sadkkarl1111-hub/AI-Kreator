@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { adminRouter } from "./admin.js";
 import { adPromptGeneratorRouter } from "./adPromptGenerator.js";
+import { adInspectionRouter } from './adInspection.js';
 import { aiRouter } from "./ai.js";
 import { assetsRouter } from "./assets.js";
 import { authRouter } from "./auth.js";
@@ -21,6 +22,7 @@ apiRouter.use(healthRouter);
 apiRouter.use(authRouter);
 apiRouter.use(adminRouter);
 apiRouter.use(adPromptGeneratorRouter);
+apiRouter.use(adInspectionRouter);
 apiRouter.use(aiRouter);
 apiRouter.use(assetsRouter);
 apiRouter.use(companyAssistantRouter);
