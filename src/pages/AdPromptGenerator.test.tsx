@@ -11,7 +11,7 @@ vi.mock('@/lib/adGeneratorHandoff', () => ({ openAdGenerator: vi.fn() }));
 vi.mock('@/hooks/useAdWeeklyAccess', () => ({ useAdWeeklyAccess: () => access }));
 vi.mock('@/components/AppLayout', () => ({ AppLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-const response = { ok: true, model: { id: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' }, analysis: { offer: 'Automatyzacja faktur', audience: 'Małe firmy', campaignGoal: 'Umówienie rozmowy', concreteBenefits: ['Bez przepisywania danych'], missingInformation: [] }, prompts: [
+const response = { ok: true, model: { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' }, analysisModel: { id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra' }, analysis: { offer: 'Automatyzacja faktur', audience: 'Małe firmy', campaignGoal: 'Umówienie rozmowy', concreteBenefits: ['Bez przepisywania danych'], missingInformation: [] }, prompts: [
   { styleId: 'impact', title: 'Mocny plakat', visualStyle: 'Mocny plakat', category: 'performance', hookPl: 'Faktury bez przepisywania', emphasisPl: 'bez przepisywania', colors: ['#020617', '#ffffff', '#f97316'], ctaPl: 'Umów rozmowę', benefitsPl: ['Dane w CRM'], prompt: 'first prompt', sceneConcept: 'Papier zmienia się w dane.', needsImage: false, imageNote: '' },
   { styleId: 'collage', title: 'Kolaż', visualStyle: 'Kolaż', category: 'creative', hookPl: 'Formularz wypełniony. CRM już wie.', ctaPl: 'Poznaj wdrożenie', prompt: 'second prompt', needsImage: true, imageNote: 'Dodaj zdjęcie właściciela firmy w generatorze.' },
 ] };
@@ -27,7 +27,8 @@ it('starts with description or images, without style selection', async () => {
 });
 it('renders copy cards, filters styles after generation and opens the chosen prompt separately', async () => {
   const results = await generate(); expect(within(results).getByRole('heading', { name: 'Faktury bez przepisywania' })).toBeVisible();
-  expect(within(results).getByText('Prompty przygotował: GPT-5.6 Sol')).toBeVisible();
+  expect(within(results).getByText('Koncepcje i prompty: GPT-6.2 Sol')).toBeVisible();
+  expect(within(results).getByText('Analiza zdjęć i oferty: GPT-6.2 Astra')).toBeVisible();
   expect(within(results).getByText('bez przepisywania')).toHaveStyle({ textDecorationLine: 'underline', textDecorationColor: '#f97316' });
   expect(within(results).getByText('Załącz zdjęcie: NIE')).toBeVisible();
   expect(within(results).getByText('Załącz zdjęcie: TAK')).toBeVisible();
