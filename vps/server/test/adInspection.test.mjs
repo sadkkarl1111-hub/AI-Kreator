@@ -27,7 +27,7 @@ test('invalid inputs never invoke the inspection provider',async()=>{
 
 test('inspection uses the actual canvas and scene without obsolete format or typography instructions',async()=>{
  const png=await sharp({create:{width:160,height:160,channels:3,background:'#ffffff'}}).png().toBuffer();
- const prompt='Create ONE finished advertising image.\n\nArt direction: A mountain trail with natural stone and no people.\n\nLayout: horizontal 3:2, CTA in the footer.\n\nTypography direction: an enormous serif headline.\n\nBEGIN_VISIBLE_TEXT\n["Stary napis"]\nEND_VISIBLE_TEXT';
+ const prompt='Create ONE finished advertising image.\n\nArt direction: A mountain trail with natural stone and no people.\n\nLayout: horizontal 3:2, CTA in the footer.\n\nTypography direction: an enormous serif headline.\n\n'+('Long original rendering instructions. '.repeat(250))+'\n\nBEGIN_VISIBLE_TEXT\n["Stary napis"]\nEND_VISIBLE_TEXT';
  await inspectAd(async request=>{
   const input=JSON.parse(request.input);
   assert.deepEqual(input.canvas,{width:160,height:160});
